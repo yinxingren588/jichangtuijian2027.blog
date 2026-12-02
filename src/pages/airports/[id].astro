@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageCtaBanner from '../../components/PageCtaBanner.astro';
+import BrandLogo from '../../components/BrandLogo.astro';
 import { AIRPORT_LIST, type AirportItem } from '../../data/airports';
 import { SITE_CONFIG } from '../../data/site';
 
@@ -71,11 +72,16 @@ const neighbors = AIRPORT_LIST.filter((a) => a.id !== airport.id).slice(0, 4);
       <section class="brand-hero glass-card">
         <div class="bh-top">
           <div class="bh-left">
-            <div class="bh-badges">
-              <span class="badge badge-gold">NO.{airport.rank} · {airport.categoryLabel}</span>
-              <span class="badge badge-primary">{airport.badge}</span>
+            <div class="bh-brand-header">
+              <BrandLogo name={airport.name} logo={airport.logo} size="lg" />
+              <div class="bh-brand-title-wrap">
+                <div class="bh-badges">
+                  <span class="badge badge-gold">NO.{airport.rank} · {airport.categoryLabel}</span>
+                  <span class="badge badge-primary">{airport.badge}</span>
+                </div>
+                <h1>{airport.name} 2027 详细评测、流量套餐与价格明细</h1>
+              </div>
             </div>
-            <h1>{airport.name} 2027 详细评测、流量套餐与价格明细</h1>
             <p class="bh-summary">{airport.summary}</p>
           </div>
 
@@ -254,6 +260,7 @@ const neighbors = AIRPORT_LIST.filter((a) => a.id !== airport.id).slice(0, 4);
           {neighbors.map((nb) => (
             <a href={`/airports/${nb.id}`} class="nb-card glass-card">
               <div class="nb-head">
+                <BrandLogo name={nb.name} logo={nb.logo} size="sm" />
                 <span class="nb-rank">NO.{nb.rank}</span>
                 <strong>{nb.name}</strong>
               </div>
@@ -325,6 +332,18 @@ const neighbors = AIRPORT_LIST.filter((a) => a.id !== airport.id).slice(0, 4);
       align-items: flex-start;
       justify-content: space-between;
     }
+  }
+
+  .bh-brand-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.1rem;
+    margin-bottom: 0.65rem;
+  }
+
+  .bh-brand-title-wrap {
+    display: flex;
+    flex-direction: column;
   }
 
   .bh-badges {

@@ -1,5 +1,6 @@
 ---
 import { AIRPORT_LIST } from '../data/airports';
+import BrandLogo from './BrandLogo.astro';
 ---
 
 <div class="comparison-wrapper">
@@ -54,10 +55,15 @@ import { AIRPORT_LIST } from '../data/airports';
                 <span class={`badge-rank rank-${item.rank}`}>#{item.rank}</span>
               </td>
               <td class="td-name">
-                <a href={`/airports/${item.id}`} class="table-airport-title" title={`查看 ${item.name} 全 ${item.plans.length} 档套餐与评测`}>
-                  {item.name}
-                </a>
-                <span class="table-badge">{item.categoryLabel} · {item.plans.length}档套餐</span>
+                <div class="table-brand-cell">
+                  <BrandLogo name={item.name} logo={item.logo} size="sm" />
+                  <div class="table-brand-text">
+                    <a href={`/airports/${item.id}`} class="table-airport-title" title={`查看 ${item.name} 全 ${item.plans.length} 档套餐与评测`}>
+                      {item.name}
+                    </a>
+                    <span class="table-badge">{item.categoryLabel} · {item.plans.length}档套餐</span>
+                  </div>
+                </div>
               </td>
               <td>
                 <span class="line-badge">{item.lineType}</span>
@@ -300,6 +306,17 @@ import { AIRPORT_LIST } from '../data/airports';
   .badge-rank.rank-3 {
     background: #d97706;
     color: #fff;
+  }
+
+  .table-brand-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .table-brand-text {
+    display: flex;
+    flex-direction: column;
   }
 
   .table-airport-title {

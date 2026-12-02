@@ -1,0 +1,66 @@
+---
+export interface Props {
+  name: string;
+  logo?: string;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const { name, logo, size = 'md' } = Astro.props;
+const fallbackText = name.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').slice(0, 2) || name.slice(0, 2);
+---
+
+{logo ? (
+  <img
+    src={logo}
+    alt={`${name} Logo`}
+    class={`brand-logo brand-logo-${size}`}
+    loading="lazy"
+    decoding="async"
+  />
+) : (
+  <span class={`brand-logo brand-logo-fallback brand-logo-${size}`} aria-label={`${name} Logo`}>
+    {fallbackText}
+  </span>
+)}
+
+<style>
+  .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    object-fit: cover;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+
+  .brand-logo-sm {
+    width: 34px;
+    height: 34px;
+    border-radius: 0.5rem;
+    font-size: 0.72rem;
+  }
+
+  .brand-logo-md {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .brand-logo-lg {
+    width: 64px;
+    height: 64px;
+    border-radius: 0.9rem;
+    font-size: 1.15rem;
+  }
+
+  .brand-logo-fallback {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    border-color: transparent;
+  }
+</style>
