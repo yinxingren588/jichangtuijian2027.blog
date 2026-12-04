@@ -1,80 +1,64 @@
 ---
-title: "2027科学上网新手教程：Clash Verge Rev与Sing-box一键配置指南"
-description: "专为2027年科学上网小白打造的零基础上手指南。涵盖Windows/macOS/iOS/Android主流客户端下载、机场订阅链接导入、分流规则设置及常见故障排查。"
+title: "2027 科学上网新手与进阶教程：Clash Verge Rev、Sing-box 与 Shadowrocket 全平台配置指南"
+description: "专为 2027 年全平台用户打造的客户端实战指南。深度讲解 Mihomo (Clash Meta) 与 Sing-box 内核区别、订阅一键导入、TUN 模式接管、Rule 分流与常见故障排查。"
 pubDate: "2026-11-21"
-updatedDate: "2026-11-24"
-author: "2027机场测评团队"
+updatedDate: "2026-12-04"
+author: "2027机场测评实验室"
 category: "新手教程"
-tags: ["2027机场推荐", "Clash教程", "Sing-box", "Shadowrocket", "新手上手"]
-keywords: "2027机场推荐, Clash Verge Rev教程, Sing-box订阅导入, 小火箭配置, 科学上网教程"
+tags: ["2027机场推荐", "Clash Verge Rev", "Sing-box", "Shadowrocket", "科学上网教程"]
+keywords: "2027机场推荐, Clash Verge Rev教程, Sing-box订阅导入, 小火箭配置, 科学上网教程, TUN模式设置"
 ---
 
-# 2027科学上网新手教程：Clash Verge Rev与Sing-box一键配置指南
+# 2027 科学上网新手与进阶教程：Clash Verge Rev、Sing-box 与 Shadowrocket 全平台配置指南
 
-随着 Clash 早期核心内核停止维护，进入 2026-2027 年后，**Clash Verge Rev**（基于全新 Clash.Meta / Mihomo 内核）与 **Sing-box** 已经成为电脑端（Windows / macOS）无可争议的新一代霸主；而在手机端，iOS 的 **Shadowrocket（小火箭）** 和安卓端的 **Clash Meta for Android** 依然是最稳健的选择。
+购买优质机场只是第一步，**选择合适的客户端并正确开启分流与 TUN 模式**，才决定你日常访问国内网站不减速、海外 4K 秒开、命令行/AI 工具不泄漏的最终体验。
 
-如果你刚在“2027机场推荐”榜单中选购了心仪的节点服务，不知道如何将订阅导入到客户端中，本文将以保姆级的图文逻辑，带你在 3 分钟内完成全套配置。
-
----
-
-## 阶段一：各平台客户端选择与安装
-
-请根据你的设备操作系统下载对应客户端：
-
-### 1. Windows 用户
-- **推荐客户端**：**Clash Verge Rev**
-- **优势**：现代化 UI 界面、内置中文、完美支持系统级代理与 Tun 虚拟网卡模式、协议支持全面（包含 Hysteria 2、VLESS-Reality 等）。
-
-### 2. macOS 苹果电脑用户
-- **推荐客户端**：**Clash Verge Rev for Mac** 或 **Sing-box**
-- **注意**：M 系列芯片（M1/M2/M3/M4）用户请下载对应的 `arm64` 版本；Intel 老款芯片用户请下载 `x64` 版本。
-
-### 3. iOS 苹果手机 / iPad
-- **推荐客户端**：**Shadowrocket（俗称“小火箭”）**
-- **获取方法**：由于国内 App Store 下架，需要注册或借用一个“外区（如美区、日区、港区）” Apple ID，在 App Store 搜索购买下载（费用约 2.99 美元）。
-
-### 4. Android 安卓手机
-- **推荐客户端**：**Clash Meta for Android（CMFA）** 或 **Sing-box Android**
-- **优势**：开源免费，直接下载 `.apk` 安装包即可安装，支持分应用代理设置。
+随着原版 Clash 归档后，2027 年全平台生态已经全面收敛至 **Mihomo（Clash Meta）** 与 **Sing-box** 两大现代高性能内核。
 
 ---
 
-## 阶段二：如何获取机场订阅链接？
+## 一、2027 全平台主流客户端选型矩阵
 
-1. 登录你在本站推荐中注册的机场用户中心（例如“隐形人”或“微风网络”）；
-2. 进入【仪表盘】或【我的订阅】页面；
-3. 找到【一键订阅】按钮；
-4. 点击【复制订阅地址】（如果是手机操作，也可以直接点击【一键导入到 Shadowrocket / Clash】）。
+| 适用系统 | 推荐客户端 | 底层内核 | 核心优势 | 适用人群 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows / macOS / Linux** | **Clash Verge Rev** | Mihomo (Clash.Meta) | 界面现代、原生支持 Hysteria 2 / VLESS-Reality、一键 TUN 模式 | 绝大多数桌面端用户首选 |
+| **Windows / macOS (轻量极客)** | **Sparkle / Mihomo Party** | Mihomo (Clash.Meta) | 开箱即用、内置覆写规则与便携绿色版支持 | 偏好极简体验的开发者 |
+| **iOS / iPadOS (国区外)** | **Shadowrocket（小火箭）** | 自研高性能内核 | 内存占用极低、协议全兼容、后台保活稳定 | 苹果手机/平板绝对主力 |
+| **iOS / macOS / Android 通用** | **Sing-box (SFI / SFA / SFM)** | Sing-box | 内存控制极致、官方全平台统一生态、省电明显 | 移动端续航敏感与极客用户 |
+| **Android** | **Clash Meta for Android / FlClash** | Mihomo | 支持按应用分流（分应用代理）、订阅自动更新 | 安卓手机/平板用户 |
 
-> ⚠️ **新手避坑提醒**：订阅链接相当于你的私人通行密码，切勿将订阅 URL 分享给任何人，否则别人将可以直接使用你的流量配额！
-
----
-
-## 阶段三：Clash Verge Rev 导入配置（详细步骤）
-
-1. 打开 **Clash Verge Rev** 客户端；
-2. 点击左侧菜单栏的 **【配置】（Profiles）**；
-3. 在顶部的输入框中粘贴刚刚从机场复制的订阅 URL 链接；
-4. 点击右侧的 **【导入】（Import）** 按钮，客户端将自动下载节点配置文件；
-5. 右键单击新下载的配置，选择 **【使用】（Use）**；
-6. 点击左侧 **【代理】（Proxies）** 选项卡，在节点列表中选择一个低延迟节点（如“香港 IPLC 01”或“自动选择”）；
-7. 点击左侧 **【设置】（Settings）**，将 **【系统代理】（System Proxy）** 的开关拨到打开状态。
-8. 此时打开浏览器访问 `google.com` 或 `youtube.com`，即可享受高速畅联！
+> 更多官方下载入口与安装注意事项，可直接访问本站 [客户端下载与配置中心](/clients)。
 
 ---
 
-## 阶段四：常见问题与排查思路
+## 二、5 分钟极速上手：Clash Verge Rev 标准配置流程
 
-### Q1：开启代理后依然无法打开外网网页？
-- **检查步骤**：
-  1. 查看电脑系统时间是否准确，时间如果慢了或快了超过 60 秒，TLS 加密证书会握手失败；
-  2. 检查客户端左侧【代理】中是否实际选中了节点，有些节点可能处于维护状态，可尝试点击右下角 Wi-Fi 图标进行测速并切换其他节点；
-  3. 确认杀毒软件或防火墙没有拦截客户端的本地回环端口（通常为 7890）。
+### 第 1 步：获取机场订阅链接（Subscription URL）
+在推荐机场（如 [隐形人](/airports/invisible)、[暮光加速](/airports/twilight)、[微风网络](/airports/breezenet) 或 [边缘节点 EdgeNova](/airports/edgenova)）官网购买套餐后，进入用户仪表盘，点击 **“一键导入 Clash”** 或 **“复制订阅链接”**。
 
-### Q2：访问国内网站（百度、淘宝）速度变慢？
-- **原因**：你的分流模式被错误设为了“全局（Global）”。
-- **解决方法**：在 Clash 客户端的代理模式中，务必选择 **【规则（Rule）】** 模式。在规则模式下，国内网站自动直连，国外被屏蔽网站自动走专线加速，两者互不干扰。
+### 第 2 步：导入订阅并启用自动更新
+1. 打开 `Clash Verge Rev`，点击左侧 **订阅（Profiles）**。
+2. 将订阅链接粘贴至顶部输入框并点击 **导入（Import）**。
+3. 右键该订阅配置 → **设置（Settings）**，将更新间隔设为 `1440` 分钟（24 小时自动同步一次最新节点域名与 IP）。
+
+### 第 3 步：选择代理模式（强烈建议 Rule 规则分流）
+点击左侧 **代理（Proxies）**，顶部模式选择：
+- **规则（Rule，日常首选）**：国内网站（微信、淘宝、B站、网银）直接走本地宽带直连，境外网站（Google、YouTube、GitHub、AI）自动走专线节点，互不干扰。
+- **全局（Global）**：所有流量强制经过节点（仅在排查特定网页分流遗漏时临时开启）。
+
+### 第 4 步：开启虚拟网卡（TUN 模式）接管终端与游戏
+在 **设置（Settings）** 中打开 **TUN 模式（虚拟网卡模式）**（Windows 首次开启会提示授予管理员/服务权限，点击安装 Service Mode 即可）：
+- 开启后，**Git、Docker、npm、Python、Cursor、Claude Code CLI、Steam 游戏**等不走系统代理的软件也会自动按规则完美分流。
 
 ---
 
-> 更多优质高速节点测评与优惠码，欢迎持续关注 [2027机场推荐 | jichangtuijian2027.blog](https://jichangtuijian2027.blog)。
+## 三、高频故障排查清单（90% 的问题看这里）
+
+1. **订阅导入提示 `Failed to fetch` / 超时？**
+   - 检查是否已经开启了旧代理软件导致网络回环；或前往机场官网获取最新的备用订阅域名（部分机场提供专用的“国内直连订阅加速域名”）。
+2. **网页能打开 Google，但终端 `curl` 或 Git 依然连不上？**
+   - 说明你只开了“系统代理（System Proxy）”，没有开 **TUN 模式**。开启 TUN 模式即可解决，或临时在终端设置 `HTTP_PROXY` / `HTTPS_PROXY`。
+3. **浏览器提示 `您的连接不是私密连接` 或时间错误？**
+   - 检查电脑或手机系统时间是否与北京时间同步（误差超过 60 秒会导致 TLS/Trojan/Hysteria2 握手失败）。
+4. **节点全部 Timeout（超时）？**
+   - 先确认套餐流量是否耗尽或到期，然后点击订阅旁的 **刷新按钮** 拉取最新节点配置；同时确保关闭了浏览器的“安全 DNS（DoH）”以免干扰客户端 Fake-IP 解析。

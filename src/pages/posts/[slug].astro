@@ -6,15 +6,27 @@ export async function getStaticPaths() {
   const posts = Object.values(import.meta.glob('../../content/posts/*.md', { eager: true })) as any[];
   return posts.map((post) => {
     const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
+    const relatedPosts = posts
+      .filter((p) => p.file !== post.file)
+      .sort((a, b) => new Date(b.frontmatter.updatedDate || b.frontmatter.pubDate).getTime() - new Date(a.frontmatter.updatedDate || a.frontmatter.pubDate).getTime())
+      .slice(0, 3)
+      .map((p) => ({
+        slug: p.file.split(/[/\\]/).pop().replace(/\.md$/, ''),
+        title: p.frontmatter.title,
+        category: p.frontmatter.category || '深度评测',
+        date: p.frontmatter.updatedDate || p.frontmatter.pubDate,
+      }));
     return {
       params: { slug },
-      props: { post, slug },
+      props: { post, slug, relatedPosts },
     };
   });
 }
 
-const { post, slug } = Astro.props;
+const { post, slug, relatedPosts } = Astro.props;
 const { frontmatter, Content } = post;
+const raw = typeof post.rawContent === 'function' ? post.rawContent() : '';
+const readMinutes = Math.max(4, Math.ceil(raw.replace(/\s+/g, '').length / 420));
 
 const canonicalUrl = `${SITE_CONFIG.url}/posts/${slug}`;
 
@@ -112,6 +124,8 @@ const breadcrumbSchema = {
             <time datetime={frontmatter.updatedDate} class="meta-item">🔄 更新：{frontmatter.updatedDate}</time>
           </>
         )}
+        <span class="meta-dot">·</span>
+        <span class="meta-item">⏱ 预计阅读：{readMinutes} 分钟</span>
       </div>
     </header>
 
@@ -130,6 +144,22 @@ const breadcrumbSchema = {
         🔥 立即查看 2027 推荐榜单
       </a>
     </div>
+
+    <!-- 相关文章推荐 -->
+    {relatedPosts && relatedPosts.length > 0 && (
+      <section class="related-posts">
+        <h3 class="related-heading">📚 延伸阅读：更多 2027 实验室深度测评</h3>
+        <div class="related-grid">
+          {relatedPosts.map((rp: any) => (
+            <a href={`/posts/${rp.slug}`} class="related-card glass-card">
+              <span class="badge badge-primary">{rp.category}</span>
+              <h4>{rp.title}</h4>
+              <span class="related-date">更新于 {rp.date} →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
 
     <!-- 底部返回链接 -->
     <div class="post-bottom-nav">
@@ -274,10 +304,40 @@ const breadcrumbSchema = {
     color: #334155;
   }
 
+  .markdown-body :global(a) {
+    color: var(--accent-blue);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .markdown-body :global(pre) {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 1rem 1.25rem;
+    border-radius: 0.65rem;
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+    font-size: 0.86rem;
+    line-height: 1.6;
+  }
+
+  .markdown-body :global(pre code) {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+
   .markdown-body :global(table) {
     width: 100%;
     border-collapse: collapse;
     margin-bottom: 1.5rem;
+    display: block;
+    overflow-x: auto;
+  }
+
+  .markdown-body :global(tbody tr:nth-child(even)) {
+    background: #f8fafc;
   }
 
   .markdown-body :global(th),
@@ -339,6 +399,57 @@ const breadcrumbSchema = {
     padding: 0.85rem 1.75rem;
     font-size: 1rem;
     flex-shrink: 0;
+  }
+
+  .related-posts {
+    margin-top: 2.25rem;
+  }
+
+  .related-heading {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 1rem;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .related-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .related-card {
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    border-radius: 0.85rem;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+  }
+
+  .related-card h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--text-main);
+  }
+
+  .related-card:hover h4 {
+    color: var(--accent-blue);
+  }
+
+  .related-date {
+    font-size: 0.78rem;
+    color: var(--accent-blue);
+    margin-top: auto;
+    font-weight: 600;
   }
 
   .post-bottom-nav {

@@ -2,17 +2,24 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_CONFIG } from '../../data/site';
 
-// 获取所有测评文章
 const allPosts = Object.values(import.meta.glob('../../content/posts/*.md', { eager: true })) as any[];
 
-// 按照发布时间排序
-const posts = allPosts.sort((a, b) => {
-  return new Date(b.frontmatter.pubDate).getTime() - new Date(a.frontmatter.pubDate).getTime();
-});
+const posts = allPosts
+  .map((post) => {
+    const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
+    const raw = typeof post.rawContent === 'function' ? post.rawContent() : '';
+    const charCount = raw.replace(/\s+/g, '').length;
+    const readMinutes = Math.max(4, Math.ceil(charCount / 420));
+    const sortDate = post.frontmatter.updatedDate || post.frontmatter.pubDate;
+    return { ...post, slug, readMinutes, sortDate };
+  })
+  .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime());
 
-const pageTitle = `2027机场推荐测评专栏与科学上网教程 | ${SITE_CONFIG.name}`;
-const pageDesc = '汇聚2027最新机场深度测评、IPLC专线测速对比、Clash/Sing-box客户端配置指南与防跑路避坑常识。';
-const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash教程, IPLC专线科普, 机场避坑指南';
+const categories = ['全部', ...Array.from(new Set(posts.map((p) => p.frontmatter.category || '深度评测')))];
+
+const pageTitle = `2027机场推荐测评专栏与硬核技术指南 | ${SITE_CONFIG.name}`;
+const pageDesc = '汇聚2027最新机场深度测评、IPLC/IEPL专线架构剖析、VLESS-Reality与Hysteria2协议实测、三网运营商选型及防跑路避坑指南。';
+const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash Verge Rev教程, IPLC专线科普, Hysteria2实测, 机场避坑指南';
 ---
 
 <BaseLayout
@@ -23,30 +30,43 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash�
 >
   <div class="posts-page section-py">
     <div class="container">
-      <!-- 页面头部标头 -->
       <header class="section-title-wrap">
-        <span class="section-subtitle">2027 实测专栏</span>
-        <h1 class="section-title">2027机场推荐测评与新手教程</h1>
+        <span class="section-subtitle">2027 实验室深度专栏 · 共 {posts.length} 篇</span>
+        <h1 class="section-title">2027机场推荐测评与硬核技术指南</h1>
         <p class="section-desc">
-          坚持“数据实测、拒绝水军、客观公正”的原则。全面涵盖 4K/8K 晚高峰压测、全专线网络架构剖析与各平台客户端图文上手指南。
+          坚持“晚高峰真实压测、拒绝水军刷榜、全数据可追溯”的评测准则。涵盖 35 家专线旗舰横向对比、协议抗封锁原理、三网路由选型与跨平台客户端实战。
         </p>
       </header>
 
-      <!-- 文章卡片网格 -->
-      <div class="posts-grid">
+      <div class="posts-filter-bar" id="postsCategoryFilters">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            class={`filter-pill ${idx === 0 ? 'active' : ''}`}
+            data-category={cat === '全部' ? 'all' : cat}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div class="posts-grid" id="postsGrid">
         {posts.map((post) => {
-          const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
+          const cat = post.frontmatter.category || '深度评测';
           return (
-            <article class="post-card glass-card">
+            <article class="post-card glass-card" data-category={cat}>
               <div class="card-meta">
-                <span class="badge badge-primary">{post.frontmatter.category || '深度评测'}</span>
-                <time datetime={post.frontmatter.pubDate} class="post-date">
-                  {post.frontmatter.pubDate}
-                </time>
+                <span class="badge badge-primary">{cat}</span>
+                <div class="meta-right">
+                  <span class="read-time">⏱ {post.readMinutes} 分钟阅读</span>
+                  <time datetime={post.sortDate} class="post-date">
+                    {post.sortDate}
+                  </time>
+                </div>
               </div>
 
               <h2 class="post-title">
-                <a href={`/posts/${slug}`}>{post.frontmatter.title}</a>
+                <a href={`/posts/${post.slug}`}>{post.frontmatter.title}</a>
               </h2>
 
               <p class="post-excerpt">{post.frontmatter.description}</p>
@@ -54,10 +74,10 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash�
               <div class="card-footer">
                 <div class="author-info">
                   <span class="author-avatar">🛡️</span>
-                  <span class="author-name">{post.frontmatter.author || '2027测评团队'}</span>
+                  <span class="author-name">{post.frontmatter.author || '2027机场测评实验室'}</span>
                 </div>
-                <a href={`/posts/${slug}`} class="read-more">
-                  阅读全文 →
+                <a href={`/posts/${post.slug}`} class="read-more">
+                  阅读深度全文 →
                 </a>
               </div>
             </article>
@@ -68,9 +88,58 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash�
   </div>
 </BaseLayout>
 
+<script>
+  const filterBar = document.getElementById('postsCategoryFilters');
+  const cards = document.querySelectorAll<HTMLElement>('#postsGrid .post-card');
+
+  filterBar?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.filter-pill');
+    if (!btn) return;
+    filterBar.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const targetCat = btn.dataset.category || 'all';
+    cards.forEach((card) => {
+      card.style.display = targetCat === 'all' || card.dataset.category === targetCat ? 'flex' : 'none';
+    });
+  });
+</script>
+
 <style>
   .posts-page {
     padding-top: 3rem;
+  }
+
+  .posts-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    max-width: 1000px;
+    margin: 0 auto 2rem;
+  }
+
+  .filter-pill {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-pill:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .filter-pill.active {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
   }
 
   .posts-grid {
@@ -99,6 +168,22 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash�
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .meta-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .read-time {
+    font-size: 0.76rem;
+    color: #0284c7;
+    background: #f0f9ff;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.35rem;
+    font-weight: 600;
   }
 
   .post-date {
@@ -121,7 +206,7 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash�
   .post-excerpt {
     color: var(--text-muted);
     font-size: 0.9rem;
-    line-height: 1.6;
+    line-height: 1.65;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
