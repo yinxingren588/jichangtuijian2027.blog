@@ -40,6 +40,9 @@ const navItems = [
     </nav>
 
     <div class="header-actions">
+      <a href="/search" class={`btn btn-outline btn-sm btn-search-link${pathname.startsWith('/search') ? ' is-active' : ''}`} title="全站搜索" aria-label="全站搜索">
+        🔍 <span class="search-btn-label">搜索</span>
+      </a>
       <a href="/ranking#invisible" class="btn btn-primary btn-sm">
         <span>🔥 2027榜首直达</span>
       </a>
@@ -60,7 +63,8 @@ const navItems = [
         {item.label}
       </a>
     ))}
-    <div style="padding-top: 1rem;">
+    <div style="padding-top: 1rem; display: flex; flex-direction: column; gap: 0.65rem;">
+      <a href="/search" class="btn btn-outline" style="width: 100%;">🔍 全站极速搜索</a>
       <a href="/ranking" class="btn btn-primary" style="width: 100%;">查看2027推荐榜单</a>
     </div>
   </div>
@@ -188,6 +192,21 @@ const navItems = [
     font-size: 0.82rem;
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .btn-search-link.is-active {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+    background: #f0f9ff;
+  }
+
+  @media (max-width: 639px) {
+    .search-btn-label {
+      display: none;
+    }
+    .btn-search-link {
+      padding: 0.45rem 0.65rem;
+    }
   }
 
   .mobile-toggle {

@@ -1,6 +1,17 @@
 ---
 import { SITE_CONFIG } from '../data/site';
 import { FAQS } from '../data/faqs';
+import { AIRPORT_LIST } from '../data/airports';
+
+const allPosts = Object.values(import.meta.glob('../content/posts/*.md', { eager: true })) as any[];
+const footerPosts = allPosts
+  .map((post) => ({
+    slug: post.file.split(/[/\\]/).pop().replace(/\.md$/, ''),
+    title: post.frontmatter.title as string,
+    sortDate: (post.frontmatter.updatedDate || post.frontmatter.pubDate || '2026-12-05') as string,
+  }))
+  .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime())
+  .slice(0, 8);
 ---
 
 <footer class="site-footer">
@@ -17,7 +28,7 @@ import { FAQS } from '../data/faqs';
         </p>
         <div class="update-badge">
           <span class="pulse-dot"></span>
-          <span>测评数据实时更新维护中 · 2026-2027</span>
+          <span>测评数据持续监测中 · 更新于 {SITE_CONFIG.lastUpdated}</span>
         </div>
       </div>
 
@@ -26,29 +37,28 @@ import { FAQS } from '../data/faqs';
         <h4 class="col-title">热门导航</h4>
         <ul class="col-links">
           <li><a href="/ranking">🏆 2027机场推荐榜</a></li>
-          <li><a href="/comparison">📊 35家全景参数矩阵</a></li>
+          <li><a href="/comparison">📊 {AIRPORT_LIST.length}家全景参数矩阵</a></li>
           <li><a href="/lines">🔬 四大线路深度横评</a></li>
           <li><a href="/carriers">📶 三网运营商适配</a></li>
           <li><a href="/guide">🎯 场景选购防坑指南</a></li>
           <li><a href="/clients">📱 客户端配置向导</a></li>
-          <li><a href="/posts">📝 深度评测专栏</a></li>
+          <li><a href="/posts">📝 深度评测专栏（{allPosts.length} 篇）</a></li>
           <li><a href="/faq">❓ 常见问题百科（{FAQS.length} 条 FAQ）</a></li>
+          <li><a href="/search">🔍 全站极速搜索</a></li>
         </ul>
       </div>
 
       <!-- 教程与专题 -->
       <div class="footer-col">
-        <h4 class="col-title">新手教程与科普</h4>
+        <h4 class="col-title">最新深度测评与教程</h4>
         <ul class="col-links">
-          <li><a href="/posts/2027-clash-singbox-tutorial">Clash Verge Rev 上手配置</a></li>
-          <li><a href="/posts/2027-iplc-vs-bgp-guide">IPLC 与普通中继区别科普</a></li>
-          <li><a href="/posts/2027-chatgpt-ai-proxy-guide">ChatGPT/Claude防封住宅IP</a></li>
-          <li><a href="/posts/2027-game-low-latency-guide">外服游戏电竞低延迟加速</a></li>
-          <li><a href="/posts/2027-anti-scam-guide">防跑路避坑 6 大核心原则</a></li>
-          <li><a href="/posts/2027-budget-and-lifetime-airports">平价学生与永久买断测评</a></li>
-          <li><a href="/posts/2027-streaming-4k-8k-tiktok-review">4K/8K与TikTok双ISP横评</a></li>
-          <li><a href="/posts/2027-protocol-deep-dive-hysteria2-vless-trojan">VLESS与Hysteria2协议横评</a></li>
-          <li><a href="/posts/2027-enterprise-team-crossborder-and-carrier-guide">三网运营商与跨国办公选型</a></li>
+          {footerPosts.map((p) => (
+            <li>
+              <a href={`/posts/${p.slug}`} title={p.title}>
+                {p.title.length > 24 ? `${p.title.slice(0, 24)}…` : p.title}
+              </a>
+            </li>
+          ))}
         </ul>
       </div>
 

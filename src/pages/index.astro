@@ -11,11 +11,18 @@ import { AIRPORT_LIST } from '../data/airports';
 import { FAQS, faqToPlainText } from '../data/faqs';
 import { SITE_CONFIG } from '../data/site';
 
-// 获取最新文章
+// 获取最新文章（按更新时间 / 发布时间降序）
 const allPosts = Object.values(import.meta.glob('../content/posts/*.md', { eager: true })) as any[];
 const latestPosts = allPosts
-  .sort((a, b) => new Date(b.frontmatter.pubDate).getTime() - new Date(a.frontmatter.pubDate).getTime())
-  .slice(0, 3);
+  .map((post) => {
+    const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
+    const raw = typeof post.rawContent === 'function' ? post.rawContent() : '';
+    const readMinutes = Math.max(4, Math.ceil(raw.replace(/\s+/g, '').length / 420));
+    const sortDate = post.frontmatter.updatedDate || post.frontmatter.pubDate || '2026-12-05';
+    return { ...post, slug, readMinutes, sortDate };
+  })
+  .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime())
+  .slice(0, 6);
 
 // 构造 ItemList 结构化数据（供 Bing 识别评分与榜单卡片）
 const itemListSchema = {
@@ -60,6 +67,7 @@ const faqSchema = {
         <span class="badge badge-gold">✨ 2026-2027 年度全网实测首选</span>
         <span class="badge badge-primary">⚡ IPLC 企业内网专线</span>
         <span class="badge badge-emerald">🛡️ 晚高峰无视封锁 0 丢包</span>
+        <span class="badge badge-purple">📅 更新于 {SITE_CONFIG.lastUpdated}</span>
       </div>
 
       <h1 class="hero-title">
@@ -72,7 +80,7 @@ const faqSchema = {
 
       <div class="hero-stats">
         <div class="stat-card">
-          <span class="stat-num gradient-text">35家</span>
+          <span class="stat-num gradient-text">{AIRPORT_LIST.length}家</span>
           <span class="stat-label">全网实测收录品牌</span>
         </div>
         <div class="stat-card">
@@ -154,7 +162,7 @@ const faqSchema = {
 
       <div class="toggle-cards-wrap" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; margin-top: 2.5rem;">
         <button id="toggleCardsBtn" class="btn btn-outline btn-lg" style="cursor: pointer;">
-          👇 展开查看全部 35 家机场评测卡片（当前已展示前 8 名）
+          👇 展开查看全部 {AIRPORT_LIST.length} 家机场评测卡片（当前已展示前 8 名）
         </button>
         <a href="/ranking" class="btn btn-primary btn-lg">
           🏆 进入独立完整排行榜页（支持分类筛选）→
@@ -163,19 +171,20 @@ const faqSchema = {
     </div>
   </section>
 
-  <script is:inline>
+  <script is:inline define:vars={{ totalAirports: AIRPORT_LIST.length }}>
     (() => {
       const toggleCardsBtn = document.getElementById('toggleCardsBtn');
       const hiddenCardsContainer = document.getElementById('hiddenAirports');
       if (toggleCardsBtn && hiddenCardsContainer) {
+        const restCount = Math.max(0, totalAirports - 8);
         toggleCardsBtn.addEventListener('click', () => {
           const isHidden = hiddenCardsContainer.style.display === 'none';
           if (isHidden) {
             hiddenCardsContainer.style.display = 'flex';
-            toggleCardsBtn.innerHTML = '👆 收起后 27 家机场卡片（或前往下方参数矩阵速查）';
+            toggleCardsBtn.innerHTML = `👆 收起后 ${restCount} 家机场卡片（或前往下方参数矩阵速查）`;
           } else {
             hiddenCardsContainer.style.display = 'none';
-            toggleCardsBtn.innerHTML = '👇 展开查看全部 35 家机场评测卡片（当前已展示前 8 名）';
+            toggleCardsBtn.innerHTML = `👇 展开查看全部 ${totalAirports} 家机场评测卡片（当前已展示前 8 名）`;
           }
         });
       }
@@ -289,19 +298,19 @@ const faqSchema = {
       </div>
 
       <div class="preview-posts-grid">
-        {latestPosts.map((post) => {
-          const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
-          return (
-            <article class="preview-post-card glass-card">
+        {latestPosts.map((post) => (
+          <article class="preview-post-card glass-card">
+            <div class="preview-post-meta">
               <span class="badge badge-primary">{post.frontmatter.category || '评测专栏'}</span>
-              <h3 class="preview-post-title">
-                <a href={`/posts/${slug}`}>{post.frontmatter.title}</a>
-              </h3>
-              <p class="preview-post-desc">{post.frontmatter.description}</p>
-              <a href={`/posts/${slug}`} class="preview-post-link">阅读全文 →</a>
-            </article>
-          );
-        })}
+              <span class="preview-post-time">⏱ {post.readMinutes} 分钟 · {post.sortDate}</span>
+            </div>
+            <h3 class="preview-post-title">
+              <a href={`/posts/${post.slug}`}>{post.frontmatter.title}</a>
+            </h3>
+            <p class="preview-post-desc">{post.frontmatter.description}</p>
+            <a href={`/posts/${post.slug}`} class="preview-post-link">阅读深度全文 →</a>
+          </article>
+        ))}
       </div>
 
       <div class="more-posts-wrap">
@@ -468,6 +477,20 @@ const faqSchema = {
     background: #ffffff;
     border: 1px solid var(--border-color);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+  }
+
+  .preview-post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .preview-post-time {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    font-weight: 500;
   }
 
   .preview-post-title {

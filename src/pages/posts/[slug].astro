@@ -4,29 +4,63 @@ import { SITE_CONFIG } from '../../data/site';
 
 export async function getStaticPaths() {
   const posts = Object.values(import.meta.glob('../../content/posts/*.md', { eager: true })) as any[];
-  return posts.map((post) => {
+  const sortedPosts = [...posts].sort(
+    (a, b) =>
+      new Date(b.frontmatter.updatedDate || b.frontmatter.pubDate).getTime() -
+      new Date(a.frontmatter.updatedDate || a.frontmatter.pubDate).getTime()
+  );
+
+  return sortedPosts.map((post, idx) => {
     const slug = post.file.split(/[/\\]/).pop().replace(/\.md$/, '');
-    const relatedPosts = posts
+    const currentCat = post.frontmatter.category || '';
+    const currentTags: string[] = post.frontmatter.tags || [];
+
+    const relatedPosts = sortedPosts
       .filter((p) => p.file !== post.file)
-      .sort((a, b) => new Date(b.frontmatter.updatedDate || b.frontmatter.pubDate).getTime() - new Date(a.frontmatter.updatedDate || a.frontmatter.pubDate).getTime())
+      .map((p) => {
+        const pTags: string[] = p.frontmatter.tags || [];
+        const tagMatches = pTags.filter((t) => currentTags.includes(t)).length;
+        const catBonus = p.frontmatter.category === currentCat ? 3 : 0;
+        return { post: p, score: catBonus + tagMatches };
+      })
+      .sort((a, b) => b.score - a.score)
       .slice(0, 3)
-      .map((p) => ({
+      .map(({ post: p }) => ({
         slug: p.file.split(/[/\\]/).pop().replace(/\.md$/, ''),
         title: p.frontmatter.title,
         category: p.frontmatter.category || '深度评测',
         date: p.frontmatter.updatedDate || p.frontmatter.pubDate,
       }));
+
+    const prevPost =
+      idx < sortedPosts.length - 1
+        ? {
+            slug: sortedPosts[idx + 1].file.split(/[/\\]/).pop().replace(/\.md$/, ''),
+            title: sortedPosts[idx + 1].frontmatter.title,
+          }
+        : null;
+    const nextPost =
+      idx > 0
+        ? {
+            slug: sortedPosts[idx - 1].file.split(/[/\\]/).pop().replace(/\.md$/, ''),
+            title: sortedPosts[idx - 1].frontmatter.title,
+          }
+        : null;
+
     return {
       params: { slug },
-      props: { post, slug, relatedPosts },
+      props: { post, slug, relatedPosts, prevPost, nextPost },
     };
   });
 }
 
-const { post, slug, relatedPosts } = Astro.props;
+const { post, slug, relatedPosts, prevPost, nextPost } = Astro.props;
 const { frontmatter, Content } = post;
+const headings = typeof post.getHeadings === 'function' ? await post.getHeadings() : [];
+const tocItems = headings.filter((h: any) => h.depth === 2 || h.depth === 3);
 const raw = typeof post.rawContent === 'function' ? post.rawContent() : '';
-const readMinutes = Math.max(4, Math.ceil(raw.replace(/\s+/g, '').length / 420));
+const charCount = raw.replace(/\s+/g, '').length;
+const readMinutes = Math.max(4, Math.ceil(charCount / 420));
 
 const canonicalUrl = `${SITE_CONFIG.url}/posts/${slug}`;
 
@@ -95,6 +129,10 @@ const breadcrumbSchema = {
   modifiedTime={frontmatter.updatedDate || frontmatter.pubDate}
   schemaJson={[articleSchema, breadcrumbSchema]}
 >
+  <div class="reading-progress-track" aria-hidden="true">
+    <div class="reading-progress-bar" id="readingProgressBar"></div>
+  </div>
+
   <article class="article-container container section-py">
     <!-- 面包屑导航 -->
     <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -125,12 +163,30 @@ const breadcrumbSchema = {
           </>
         )}
         <span class="meta-dot">·</span>
-        <span class="meta-item">⏱ 预计阅读：{readMinutes} 分钟</span>
+        <span class="meta-item">⏱ 预计阅读：{readMinutes} 分钟（约 {charCount} 字）</span>
       </div>
     </header>
 
+    {tocItems.length >= 3 && (
+      <details class="article-toc glass-card" open>
+        <summary class="toc-summary">
+          <span>📑 本文目录导航（共 {tocItems.length} 节）</span>
+          <span class="toc-hint">点击展开 / 收起 ▾</span>
+        </summary>
+        <nav aria-label="文章目录">
+          <ul class="toc-list">
+            {tocItems.map((h: any) => (
+              <li class={`toc-item depth-${h.depth}`}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    )}
+
     <!-- Markdown 正文内容渲染 -->
-    <div class="article-content glass-card markdown-body">
+    <div class="article-content glass-card markdown-body" id="articleMarkdownBody">
       <Content />
     </div>
 
@@ -161,15 +217,220 @@ const breadcrumbSchema = {
       </section>
     )}
 
+    <!-- 上一篇 / 下一篇 -->
+    {(prevPost || nextPost) && (
+      <nav class="prev-next-nav" aria-label="文章上下篇导航">
+        {nextPost ? (
+          <a href={`/posts/${nextPost.slug}`} class="pn-card glass-card">
+            <span class="pn-label">← 上一篇（较新）</span>
+            <strong>{nextPost.title}</strong>
+          </a>
+        ) : <div />}
+        {prevPost && (
+          <a href={`/posts/${prevPost.slug}`} class="pn-card glass-card pn-right">
+            <span class="pn-label">下一篇（往期） →</span>
+            <strong>{prevPost.title}</strong>
+          </a>
+        )}
+      </nav>
+    )}
+
     <!-- 底部返回链接 -->
     <div class="post-bottom-nav">
       <a href="/posts" class="btn btn-outline">← 返回测评专栏列表</a>
       <a href="/" class="btn btn-outline">返回首页 →</a>
     </div>
   </article>
+
+  <script is:inline>
+    (() => {
+      // 阅读进度条
+      const bar = document.getElementById('readingProgressBar');
+      const body = document.getElementById('articleMarkdownBody');
+      if (bar && body) {
+        const updateProgress = () => {
+          const rect = body.getBoundingClientRect();
+          const total = Math.max(1, body.offsetHeight - window.innerHeight * 0.5);
+          const scrolled = Math.min(total, Math.max(0, -rect.top + window.innerHeight * 0.25));
+          bar.style.width = `${Math.round((scrolled / total) * 100)}%`;
+        };
+        window.addEventListener('scroll', updateProgress, { passive: true });
+        updateProgress();
+      }
+
+      // 为代码块注入一键复制按钮
+      document.querySelectorAll('#articleMarkdownBody pre').forEach((pre) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrap';
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.appendChild(pre);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.textContent = '复制代码';
+        copyBtn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent || pre.textContent || '';
+          try {
+            await navigator.clipboard.writeText(code);
+            copyBtn.textContent = '✅ 已复制';
+            setTimeout(() => (copyBtn.textContent = '复制代码'), 1800);
+          } catch {
+            copyBtn.textContent = '复制失败';
+          }
+        });
+        wrapper.appendChild(copyBtn);
+      });
+    })();
+  </script>
 </BaseLayout>
 
 <style>
+  .reading-progress-track {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: transparent;
+    z-index: 60;
+    pointer-events: none;
+  }
+
+  .reading-progress-bar {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #0284c7, #7c3aed);
+    transition: width 0.08s linear;
+  }
+
+  .article-toc {
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    background: #f8fafc;
+    border-radius: 0.85rem;
+  }
+
+  .toc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .toc-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .toc-hint {
+    font-size: 0.78rem;
+    color: var(--accent-blue);
+    font-weight: 600;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #e2e8f0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.4rem 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .toc-list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .toc-item a {
+    font-size: 0.84rem;
+    color: #334155;
+    line-height: 1.45;
+    display: block;
+    transition: color 0.15s;
+  }
+
+  .toc-item a:hover {
+    color: var(--accent-blue);
+    text-decoration: underline;
+  }
+
+  .toc-item.depth-3 {
+    padding-left: 0.9rem;
+    font-size: 0.8rem;
+  }
+
+  .toc-item.depth-3 a {
+    color: #64748b;
+  }
+
+  :global(.code-block-wrap) {
+    position: relative;
+  }
+
+  :global(.code-copy-btn) {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.65rem;
+    background: rgba(30, 41, 59, 0.88);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.35rem;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  :global(.code-copy-btn:hover) {
+    background: #0284c7;
+    color: #ffffff;
+  }
+
+  .prev-next-nav {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .prev-next-nav {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .pn-card {
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    background: #ffffff;
+  }
+
+  .pn-right {
+    text-align: right;
+  }
+
+  .pn-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+  }
+
+  .pn-card strong {
+    font-size: 0.92rem;
+    color: var(--text-main);
+    line-height: 1.4;
+  }
+
   .article-container {
     max-width: 860px;
     padding-top: 2rem;

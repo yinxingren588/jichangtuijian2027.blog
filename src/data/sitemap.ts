@@ -1,5 +1,6 @@
 import { AIRPORT_LIST } from './airports';
 import { SITE_CONFIG } from './site';
+import { FAQS } from './faqs';
 
 export interface SitemapCorePage {
   path: string;
@@ -9,6 +10,34 @@ export interface SitemapCorePage {
   changefreq: 'daily' | 'weekly' | 'monthly';
   priority: string;
 }
+
+export interface PostSitemapEntry {
+  slug: string;
+  path: string;
+  title: string;
+  category: string;
+  description: string;
+  lastmod: string;
+}
+
+const postModules = Object.values(
+  import.meta.glob('../content/posts/*.md', { eager: true })
+) as any[];
+
+export const POST_SITEMAP_ENTRIES: PostSitemapEntry[] = postModules
+  .map((post) => {
+    const slug = (post.file as string).split(/[/\\]/).pop()!.replace(/\.md$/, '');
+    const pubDate = post.frontmatter?.updatedDate || post.frontmatter?.pubDate || '2026-12-05';
+    return {
+      slug,
+      path: `/posts/${slug}`,
+      title: post.frontmatter?.title || slug,
+      category: post.frontmatter?.category || '深度评测',
+      description: post.frontmatter?.description || '',
+      lastmod: new Date(pubDate).toISOString(),
+    };
+  })
+  .sort((a, b) => b.lastmod.localeCompare(a.lastmod));
 
 export const CORE_SITEMAP_PAGES: SitemapCorePage[] = [
   {
@@ -23,13 +52,13 @@ export const CORE_SITEMAP_PAGES: SitemapCorePage[] = [
     path: '/ranking',
     title: '2027机场推荐完整实力排行榜',
     tag: '榜单',
-    description: '35 家实测收录品牌全量图文测评卡片，支持按专线、性价比、电竞与按量分类筛选',
+    description: `${AIRPORT_LIST.length} 家实测收录品牌全量图文测评卡片，支持按专线、性价比、电竞与按量分类筛选`,
     changefreq: 'daily',
     priority: '0.9',
   },
   {
     path: '/comparison',
-    title: '35 家机场核心参数全景对比矩阵',
+    title: `${AIRPORT_LIST.length} 家机场核心参数全景对比矩阵`,
     tag: '矩阵',
     description: '价格门槛、流量规格、峰值带宽、在线率、核心优势与优惠码一表横向筛选比对',
     changefreq: 'daily',
@@ -71,55 +100,35 @@ export const CORE_SITEMAP_PAGES: SitemapCorePage[] = [
     path: '/posts',
     title: '2027 机场深度测评与科学上网技术专栏',
     tag: '专栏',
-    description: '汇总 6 篇深度测评长文、Clash/Sing-box 上手教程与 ChatGPT 防封实操指南',
+    description: `汇总 ${POST_SITEMAP_ENTRIES.length} 篇深度测评长文、软路由与客户端教程、DNS 防泄漏与 ChatGPT 防封实操指南`,
     changefreq: 'weekly',
     priority: '0.8',
   },
   {
     path: '/faq',
-    title: '常见问题百科全书（60 条实战问答）',
+    title: `常见问题百科全书（${FAQS.length} 条实战问答）`,
     tag: 'FAQ',
-    description: '覆盖 7 大专题 60 条高频疑问，支持实时关键词搜索、分类筛选与全部展开',
+    description: `覆盖 7 大专题 ${FAQS.length} 条高频疑问，支持实时关键词搜索、分类筛选与全部展开`,
     changefreq: 'daily',
     priority: '0.85',
+  },
+  {
+    path: '/search',
+    title: '全站极速搜索（品牌 / 测评文章 / FAQ）',
+    tag: '搜索',
+    description: `一键检索 ${AIRPORT_LIST.length} 家品牌套餐、${POST_SITEMAP_ENTRIES.length} 篇长文攻略与 ${FAQS.length} 条实战问答`,
+    changefreq: 'weekly',
+    priority: '0.7',
   },
   {
     path: '/sitemap',
     title: '全站 HTML 网站地图（内容总索引）',
     tag: '索引',
-    description: '一页速览全站所有专题页、35 家品牌详情页、测评文章及 60 条 FAQ 快捷目录',
+    description: `一页速览全站所有专题页、${AIRPORT_LIST.length} 家品牌详情页、${POST_SITEMAP_ENTRIES.length} 篇测评文章及 ${FAQS.length} 条 FAQ 快捷目录`,
     changefreq: 'weekly',
     priority: '0.6',
   },
 ];
-
-export interface PostSitemapEntry {
-  slug: string;
-  path: string;
-  title: string;
-  category: string;
-  description: string;
-  lastmod: string;
-}
-
-const postModules = Object.values(
-  import.meta.glob('../content/posts/*.md', { eager: true })
-) as any[];
-
-export const POST_SITEMAP_ENTRIES: PostSitemapEntry[] = postModules
-  .map((post) => {
-    const slug = (post.file as string).split(/[/\\]/).pop()!.replace(/\.md$/, '');
-    const pubDate = post.frontmatter?.updatedDate || post.frontmatter?.pubDate || '2026-11-25';
-    return {
-      slug,
-      path: `/posts/${slug}`,
-      title: post.frontmatter?.title || slug,
-      category: post.frontmatter?.category || '深度评测',
-      description: post.frontmatter?.description || '',
-      lastmod: new Date(pubDate).toISOString(),
-    };
-  })
-  .sort((a, b) => b.lastmod.localeCompare(a.lastmod));
 
 export interface XmlUrlEntry {
   loc: string;

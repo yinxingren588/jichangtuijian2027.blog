@@ -40,7 +40,7 @@ const breadcrumbSchema = {
           { text: `❓ ${FAQS.length} 条 FAQ 百科直达`, variant: 'emerald' },
         ]}
         title="2027机场推荐 全站网站地图索引 (Sitemap)"
-        description="汇总整站所有专题栏目、35 家品牌完整套餐与测评页面、深度专栏文章及 60 条实用 FAQ，方便访客与 Bing / Google 搜索引擎爬虫快速直达全站任意内容。"
+        description={`汇总整站所有专题栏目、${AIRPORT_LIST.length} 家品牌完整套餐与测评页面、${POST_SITEMAP_ENTRIES.length} 篇深度专栏文章及 ${FAQS.length} 条实用 FAQ，方便访客与 Bing / Google 搜索引擎爬虫快速直达全站任意内容。`}
         actions={[
           { label: '📄 查看 XML 站点地图 (/sitemap.xml)', href: '/sitemap.xml', variant: 'primary' },
           { label: '📑 查看 Sitemap Index', href: '/sitemap-index.xml', variant: 'outline' },
@@ -125,7 +125,7 @@ const breadcrumbSchema = {
       <!-- 4. 60 条 FAQ 分类目录 -->
       <section class="sm-section">
         <div class="sm-head">
-          <h2>❓ 60 条常见问题百科全索引（按 {FAQ_CATEGORIES.length} 大专题分类）</h2>
+          <h2>❓ {FAQS.length} 条常见问题百科全索引（按 {FAQ_CATEGORIES.length} 大专题分类）</h2>
           <p>点击任意问题直达对应回答（或进入 <a href="/faq" class="inline-link">/faq 百科页</a> 使用关键词瞬时过滤）</p>
         </div>
 

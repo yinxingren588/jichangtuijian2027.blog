@@ -15,11 +15,16 @@ const posts = allPosts
   })
   .sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime());
 
+const categoryCounts = posts.reduce<Record<string, number>>((acc, p) => {
+  const cat = p.frontmatter.category || '深度评测';
+  acc[cat] = (acc[cat] || 0) + 1;
+  return acc;
+}, {});
 const categories = ['全部', ...Array.from(new Set(posts.map((p) => p.frontmatter.category || '深度评测')))];
 
-const pageTitle = `2027机场推荐测评专栏与硬核技术指南 | ${SITE_CONFIG.name}`;
-const pageDesc = '汇聚2027最新机场深度测评、IPLC/IEPL专线架构剖析、VLESS-Reality与Hysteria2协议实测、三网运营商选型及防跑路避坑指南。';
-const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash Verge Rev教程, IPLC专线科普, Hysteria2实测, 机场避坑指南';
+const pageTitle = `2027机场推荐测评专栏与硬核技术指南（共${posts.length}篇） | ${SITE_CONFIG.name}`;
+const pageDesc = '汇聚2027最新机场深度测评、IPLC/IEPL专线架构剖析、软路由透明代理、DNS防泄漏审计、VLESS-Reality与Hysteria2协议实测及防跑路避坑指南。';
+const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash Verge Rev教程, OpenWrt软路由, DNS防泄漏, IPLC专线科普, Hysteria2实测, 机场避坑指南';
 ---
 
 <BaseLayout
@@ -38,23 +43,37 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash 
         </p>
       </header>
 
-      <div class="posts-filter-bar" id="postsCategoryFilters">
-        {categories.map((cat, idx) => (
-          <button
-            type="button"
-            class={`filter-pill ${idx === 0 ? 'active' : ''}`}
-            data-category={cat === '全部' ? 'all' : cat}
-          >
-            {cat}
-          </button>
-        ))}
+      <div class="posts-controls">
+        <div class="posts-search-box glass-card">
+          <span aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="postsSearchInput"
+            placeholder="搜索文章标题、标签或技术关键词（如：软路由、DNS、Hysteria 2、ChatGPT、按量）..."
+            aria-label="搜索测评文章"
+          />
+        </div>
+
+        <div class="posts-filter-bar" id="postsCategoryFilters">
+          {categories.map((cat, idx) => (
+            <button
+              type="button"
+              class={`filter-pill ${idx === 0 ? 'active' : ''}`}
+              data-category={cat === '全部' ? 'all' : cat}
+            >
+              {cat} ({cat === '全部' ? posts.length : categoryCounts[cat] || 0})
+            </button>
+          ))}
+        </div>
       </div>
 
       <div class="posts-grid" id="postsGrid">
         {posts.map((post) => {
           const cat = post.frontmatter.category || '深度评测';
+          const tags: string[] = post.frontmatter.tags || [];
+          const corpus = `${post.frontmatter.title} ${post.frontmatter.description} ${cat} ${tags.join(' ')}`.toLowerCase();
           return (
-            <article class="post-card glass-card" data-category={cat}>
+            <article class="post-card glass-card" data-category={cat} data-search={corpus}>
               <div class="card-meta">
                 <span class="badge badge-primary">{cat}</span>
                 <div class="meta-right">
@@ -71,6 +90,14 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash 
 
               <p class="post-excerpt">{post.frontmatter.description}</p>
 
+              {tags.length > 0 && (
+                <div class="post-tags-row">
+                  {tags.slice(0, 3).map((t) => (
+                    <span class="post-tag-chip">#{t}</span>
+                  ))}
+                </div>
+              )}
+
               <div class="card-footer">
                 <div class="author-info">
                   <span class="author-avatar">🛡️</span>
@@ -84,23 +111,49 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash 
           );
         })}
       </div>
+
+      <div id="postsNoResults" class="posts-empty glass-card" style="display: none;">
+        未找到匹配的文章，请更换关键词或切换为「全部」分类。
+      </div>
     </div>
   </div>
 </BaseLayout>
 
 <script>
   const filterBar = document.getElementById('postsCategoryFilters');
+  const searchInput = document.getElementById('postsSearchInput') as HTMLInputElement | null;
+  const emptyBox = document.getElementById('postsNoResults');
   const cards = document.querySelectorAll<HTMLElement>('#postsGrid .post-card');
+
+  let activeCat = 'all';
+  let query = '';
+
+  function applyPostFilters() {
+    let visible = 0;
+    cards.forEach((card) => {
+      const catMatch = activeCat === 'all' || card.dataset.category === activeCat;
+      const textMatch = !query || (card.dataset.search || '').includes(query);
+      const show = catMatch && textMatch;
+      card.style.display = show ? 'flex' : 'none';
+      if (show) visible++;
+    });
+    if (emptyBox) {
+      emptyBox.style.display = visible === 0 ? 'block' : 'none';
+    }
+  }
 
   filterBar?.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.filter-pill');
     if (!btn) return;
     filterBar.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
-    const targetCat = btn.dataset.category || 'all';
-    cards.forEach((card) => {
-      card.style.display = targetCat === 'all' || card.dataset.category === targetCat ? 'flex' : 'none';
-    });
+    activeCat = btn.dataset.category || 'all';
+    applyPostFilters();
+  });
+
+  searchInput?.addEventListener('input', () => {
+    query = searchInput.value.trim().toLowerCase();
+    applyPostFilters();
   });
 </script>
 
@@ -109,13 +162,60 @@ const pageKeywords = '2027机场推荐, 机场评测, 科学上网教程, Clash 
     padding-top: 3rem;
   }
 
+  .posts-controls {
+    max-width: 1000px;
+    margin: 0 auto 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .posts-search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 1rem;
+    background: #ffffff;
+  }
+
+  .posts-search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.92rem;
+    color: var(--text-main);
+  }
+
   .posts-filter-bar {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.6rem;
+  }
+
+  .post-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .post-tag-chip {
+    font-size: 0.72rem;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.35rem;
+    font-weight: 500;
+  }
+
+  .posts-empty {
     max-width: 1000px;
-    margin: 0 auto 2rem;
+    margin: 1.5rem auto 0;
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    background: #ffffff;
   }
 
   .filter-pill {

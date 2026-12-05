@@ -1,0 +1,642 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import BrandLogo from '../components/BrandLogo.astro';
+import { AIRPORT_LIST } from '../data/airports';
+import { FAQS, getFaqCategoryLabel, faqToPlainText } from '../data/faqs';
+import { SITE_CONFIG } from '../data/site';
+
+const allPosts = Object.values(import.meta.glob('../content/posts/*.md', { eager: true })) as any[];
+const posts = allPosts
+  .map((post) => ({
+    slug: post.file.split(/[/\\]/).pop().replace(/\.md$/, ''),
+    title: post.frontmatter.title as string,
+    description: (post.frontmatter.description || '') as string,
+    category: (post.frontmatter.category || '深度评测') as string,
+    tags: (post.frontmatter.tags || []) as string[],
+    date: (post.frontmatter.updatedDate || post.frontmatter.pubDate || '2026-12-05') as string,
+  }))
+  .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+const canonicalUrl = `${SITE_CONFIG.url}/search`;
+const pageTitle = `全站极速搜索（品牌套餐 / 深度测评 / 实战 FAQ） | ${SITE_CONFIG.name}`;
+const pageDesc = `一键检索 ${AIRPORT_LIST.length} 家实测机场品牌、${posts.length} 篇深度测评与教程长文、以及 ${FAQS.length} 条科学上网实战问答百科。`;
+const pageKeywords = '2027机场推荐搜索, 机场优惠码查询, Clash教程搜索, IPLC专线筛选, 科学上网FAQ搜索';
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  'itemListElement': [
+    { '@type': 'ListItem', 'position': 1, 'name': '首页', 'item': SITE_CONFIG.url },
+    { '@type': 'ListItem', 'position': 2, 'name': '全站搜索', 'item': canonicalUrl },
+  ],
+};
+
+const hotKeywords = [
+  '隐形人',
+  'IPLC',
+  'Hysteria 2',
+  'ChatGPT',
+  '软路由',
+  'DNS泄漏',
+  '按量买断',
+  '中国电信',
+  '中国移动',
+  'TikTok',
+  '小火箭',
+];
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDesc}
+  keywords={pageKeywords}
+  canonicalUrl={canonicalUrl}
+  schemaJson={breadcrumbSchema}
+>
+  <div class="search-page section-py">
+    <div class="container search-container">
+      <PageHero
+        currentLabel="全站极速搜索"
+        badges={[
+          { text: `🏆 ${AIRPORT_LIST.length} 家实测品牌`, variant: 'gold' },
+          { text: `📝 ${posts.length} 篇深度文章`, variant: 'primary' },
+          { text: `❓ ${FAQS.length} 条实战 FAQ`, variant: 'emerald' },
+        ]}
+        title="全站极速检索中心"
+        description="输入品牌名称、协议（如 Hysteria 2、VLESS-Reality）、优惠码或具体故障关键词，瞬间跨品牌库、技术专栏与 FAQ 百科精准定位："
+        maxWidth="1040px"
+      />
+
+      <!-- 搜索框与热词 -->
+      <section class="search-panel glass-card">
+        <form class="search-form" id="globalSearchForm" role="search">
+          <span class="search-form-icon" aria-hidden="true">🔍</span>
+          <input
+            type="search"
+            id="globalSearchInput"
+            name="q"
+            placeholder="输入关键词，例如：隐形人、OpenWrt、DNS泄漏、ChatGPT、移动宽带、yxr888..."
+            aria-label="全站搜索关键词"
+            autocomplete="off"
+          />
+          <button type="button" id="clearSearchBtn" class="btn btn-outline btn-sm" style="display: none;">
+            清空
+          </button>
+        </form>
+
+        <div class="hot-tags-row">
+          <span class="hot-label">🔥 热门检索：</span>
+          <div class="hot-chips">
+            {hotKeywords.map((kw) => (
+              <button type="button" class="hot-chip" data-hot-kw={kw}>
+                {kw}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="search-stats-row">
+          <span id="searchSummaryText">
+            正在展示全站索引概览（{AIRPORT_LIST.length} 家机场 · {posts.length} 篇文章 · {FAQS.length} 条 FAQ），输入关键词立即过滤
+          </span>
+          <div class="scope-tabs" id="scopeTabs">
+            <button type="button" class="scope-tab is-active" data-scope="all">全部结果</button>
+            <button type="button" class="scope-tab" data-scope="airports">机场品牌 (<span data-count="airports">{AIRPORT_LIST.length}</span>)</button>
+            <button type="button" class="scope-tab" data-scope="posts">测评专栏 (<span data-count="posts">{posts.length}</span>)</button>
+            <button type="button" class="scope-tab" data-scope="faqs">FAQ 百科 (<span data-count="faqs">{FAQS.length}</span>)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. 机场品牌结果 -->
+      <section class="result-group" data-group="airports">
+        <div class="rg-head">
+          <h2>🏆 匹配机场品牌</h2>
+          <span class="rg-count" id="airportsGroupCount">{AIRPORT_LIST.length} 项</span>
+        </div>
+        <div class="airports-result-grid">
+          {AIRPORT_LIST.map((a) => {
+            const corpus = `${a.name} ${a.id} ${a.categoryLabel} ${a.lineType} ${a.protocols.join(' ')} ${a.features.join(' ')} ${a.streamingUnlock.join(' ')} ${a.recommendedFor} ${a.couponCode} ${a.monthlyPrice}`.toLowerCase();
+            return (
+              <article class="sr-airport-card glass-card" data-search-item="airports" data-corpus={corpus}>
+                <div class="sra-top">
+                  <div class="sra-brand">
+                    <BrandLogo name={a.name} logo={a.logo} size="sm" />
+                    <div>
+                      <div class="sra-title-line">
+                        <span class="sra-rank">#{a.rank}</span>
+                        <a href={`/airports/${a.id}`} class="sra-name">{a.name}</a>
+                      </div>
+                      <span class="sra-line">{a.lineType} · {a.startPriceShort}</span>
+                    </div>
+                  </div>
+                  <span class="badge badge-gold">⭐ {(a.rating / 2).toFixed(2)}</span>
+                </div>
+                <p class="sra-desc">{a.summary}</p>
+                <div class="sra-foot">
+                  {a.couponCode ? <code class="sra-code">券 {a.couponCode}</code> : <span class="sra-auto">通道直惠</span>}
+                  <div class="sra-actions">
+                    <a href={`/airports/${a.id}`} class="btn btn-outline btn-xs">套餐详情</a>
+                    <a href={a.affUrl} target="_blank" rel="noopener noreferrer nofollow" class="btn btn-accent btn-xs">直达官网</a>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- 2. 测评专栏结果 -->
+      <section class="result-group" data-group="posts">
+        <div class="rg-head">
+          <h2>📝 匹配深度测评与技术文章</h2>
+          <span class="rg-count" id="postsGroupCount">{posts.length} 篇</span>
+        </div>
+        <div class="posts-result-grid">
+          {posts.map((p) => {
+            const corpus = `${p.title} ${p.description} ${p.category} ${p.tags.join(' ')} ${p.slug}`.toLowerCase();
+            return (
+              <a href={`/posts/${p.slug}`} class="sr-post-card glass-card" data-search-item="posts" data-corpus={corpus}>
+                <div class="srp-meta">
+                  <span class="badge badge-primary">{p.category}</span>
+                  <time datetime={p.date}>{p.date}</time>
+                </div>
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
+                <span class="srp-more">阅读全文 →</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- 3. FAQ 百科结果 -->
+      <section class="result-group" data-group="faqs">
+        <div class="rg-head">
+          <h2>❓ 匹配实战问答 (FAQ)</h2>
+          <span class="rg-count" id="faqsGroupCount">{FAQS.length} 条</span>
+        </div>
+        <div class="faqs-result-list">
+          {FAQS.map((f) => {
+            const catLabel = getFaqCategoryLabel(f.category);
+            const plain = faqToPlainText(f.answer);
+            const corpus = `${f.question} ${plain} ${catLabel} ${(f.keywords || []).join(' ')}`.toLowerCase();
+            return (
+              <a href={`/faq#${f.id}`} class="sr-faq-card glass-card" data-search-item="faqs" data-corpus={corpus}>
+                <div class="srf-top">
+                  <span class="badge badge-emerald">{catLabel}</span>
+                  <span class="srf-link">查看完整解答 →</span>
+                </div>
+                <h3>{f.question}</h3>
+                <p>{plain}</p>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <div id="globalNoResult" class="no-result-box glass-card" style="display: none;">
+        <h3>未找到匹配的站内结果</h3>
+        <p>建议缩短关键词（如尝试 `IPLC`、`Hysteria`、`ChatGPT`、`OpenWrt` 或 `隐形人`），或点击上方热门检索标签。</p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const input = document.getElementById('globalSearchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    const summaryEl = document.getElementById('searchSummaryText');
+    const noResultEl = document.getElementById('globalNoResult');
+    const form = document.getElementById('globalSearchForm');
+    const scopeTabs = Array.from(document.querySelectorAll('#scopeTabs .scope-tab'));
+    const hotChips = Array.from(document.querySelectorAll('[data-hot-kw]'));
+    const groups = {
+      airports: document.querySelector('[data-group="airports"]'),
+      posts: document.querySelector('[data-group="posts"]'),
+      faqs: document.querySelector('[data-group="faqs"]'),
+    };
+    const items = Array.from(document.querySelectorAll('[data-search-item]'));
+
+    let activeScope = 'all';
+
+    function runSearch() {
+      const rawQuery = (input?.value || '').trim();
+      const terms = rawQuery.toLowerCase().split(/\s+/).filter(Boolean);
+
+      if (clearBtn) {
+        clearBtn.style.display = rawQuery ? 'inline-flex' : 'none';
+      }
+
+      const counts = { airports: 0, posts: 0, faqs: 0 };
+
+      items.forEach((el) => {
+        const type = el.getAttribute('data-search-item');
+        const corpus = el.getAttribute('data-corpus') || '';
+        const matched = terms.length === 0 || terms.every((t) => corpus.includes(t));
+        el.style.display = matched ? '' : 'none';
+        if (matched && type && counts[type] !== undefined) {
+          counts[type]++;
+        }
+      });
+
+      Object.keys(counts).forEach((k) => {
+        const tabBadge = document.querySelector(`[data-count="${k}"]`);
+        if (tabBadge) tabBadge.textContent = String(counts[k]);
+        const groupCountEl = document.getElementById(`${k}GroupCount`);
+        if (groupCountEl) {
+          groupCountEl.textContent = k === 'posts' ? `${counts[k]} 篇` : k === 'faqs' ? `${counts[k]} 条` : `${counts[k]} 项`;
+        }
+        const groupWrap = groups[k];
+        if (groupWrap) {
+          const shouldShow = (activeScope === 'all' || activeScope === k) && counts[k] > 0;
+          groupWrap.style.display = shouldShow ? '' : 'none';
+        }
+      });
+
+      const totalVisible =
+        activeScope === 'all'
+          ? counts.airports + counts.posts + counts.faqs
+          : counts[activeScope] || 0;
+
+      if (summaryEl) {
+        if (terms.length === 0) {
+          summaryEl.textContent = `全部索引概览：共 ${counts.airports} 家机场 · ${counts.posts} 篇专栏文章 · ${counts.faqs} 条 FAQ`;
+        } else {
+          summaryEl.textContent = `关键词「${rawQuery}」共命中 ${counts.airports + counts.posts + counts.faqs} 条结果（机场 ${counts.airports} · 文章 ${counts.posts} · FAQ ${counts.faqs}）`;
+        }
+      }
+
+      if (noResultEl) {
+        noResultEl.style.display = totalVisible === 0 ? 'block' : 'none';
+      }
+
+      const url = new URL(window.location.href);
+      if (rawQuery) {
+        url.searchParams.set('q', rawQuery);
+      } else {
+        url.searchParams.delete('q');
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runSearch();
+      });
+    }
+
+    if (input) {
+      const initialQ = new URLSearchParams(window.location.search).get('q');
+      if (initialQ) {
+        input.value = initialQ;
+      }
+      input.addEventListener('input', runSearch);
+    }
+
+    if (clearBtn && input) {
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        input.focus();
+        runSearch();
+      });
+    }
+
+    scopeTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        scopeTabs.forEach((t) => t.classList.remove('is-active'));
+        tab.classList.add('is-active');
+        activeScope = tab.getAttribute('data-scope') || 'all';
+        runSearch();
+      });
+    });
+
+    hotChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (!input) return;
+        input.value = chip.getAttribute('data-hot-kw') || '';
+        input.focus();
+        runSearch();
+      });
+    });
+
+    runSearch();
+  })();
+</script>
+
+<style>
+  .search-page {
+    padding-top: 2.25rem;
+  }
+
+  .search-container {
+    max-width: 1040px;
+  }
+
+  .search-panel {
+    padding: 1.35rem;
+    margin-bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background: #ffffff;
+  }
+
+  .search-form {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-form:focus-within {
+    border-color: var(--accent-blue);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+  }
+
+  .search-form-icon {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  #globalSearchInput {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-size: 0.98rem;
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .hot-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hot-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-dim);
+  }
+
+  .hot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .hot-chip {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .hot-chip:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+    background: #f0f9ff;
+  }
+
+  .search-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .scope-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .scope-tab {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    padding: 0.32rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .scope-tab.is-active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .result-group {
+    margin-bottom: 2.5rem;
+  }
+
+  .rg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .rg-head h2 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  .rg-count {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+    background: #f0f9ff;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+  }
+
+  .airports-result-grid,
+  .posts-result-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .airports-result-grid,
+    .posts-result-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .sr-airport-card,
+  .sr-post-card,
+  .sr-faq-card {
+    padding: 1.15rem 1.25rem;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .sra-top,
+  .srp-meta,
+  .srf-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .sra-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .sra-title-line {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .sra-rank {
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-family: monospace;
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 0.1rem 0.38rem;
+    border-radius: 0.25rem;
+  }
+
+  .sra-name {
+    font-weight: 800;
+    font-size: 1rem;
+    color: #0f172a;
+  }
+
+  .sra-name:hover {
+    color: var(--accent-blue);
+  }
+
+  .sra-line {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .sra-desc,
+  .sr-post-card p,
+  .sr-faq-card p {
+    font-size: 0.83rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .sra-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .sra-code {
+    background: #fffbeb;
+    color: #b45309;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.25rem;
+    font-weight: 700;
+    font-size: 0.76rem;
+  }
+
+  .sra-auto {
+    font-size: 0.76rem;
+    color: #059669;
+    font-weight: 600;
+  }
+
+  .sra-actions {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .btn-xs {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.76rem;
+  }
+
+  .srp-meta time {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+
+  .sr-post-card h3,
+  .sr-faq-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.4;
+  }
+
+  .sr-post-card:hover h3,
+  .sr-faq-card:hover h3 {
+    color: var(--accent-blue);
+  }
+
+  .srp-more,
+  .srf-link {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-top: auto;
+  }
+
+  .faqs-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .no-result-box {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    background: #ffffff;
+  }
+
+  .no-result-box h3 {
+    font-size: 1.15rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .no-result-box p {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+  }
+</style>

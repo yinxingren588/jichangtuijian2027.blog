@@ -1,6 +1,11 @@
 ---
 import { AIRPORT_LIST } from '../data/airports';
 import BrandLogo from './BrandLogo.astro';
+
+const categoryCounts = AIRPORT_LIST.reduce<Record<string, number>>((acc, item) => {
+  acc[item.category] = (acc[item.category] || 0) + 1;
+  return acc;
+}, {});
 ---
 
 <div class="comparison-wrapper">
@@ -17,12 +22,12 @@ import BrandLogo from './BrandLogo.astro';
     </div>
 
     <div class="category-filters" id="categoryFilters">
-      <button class="filter-btn active" data-category="all">全部 (35)</button>
-      <button class="filter-btn" data-category="flagship">全专线旗舰</button>
-      <button class="filter-btn" data-category="iplc">高可用专线</button>
-      <button class="filter-btn" data-category="budget">平民性价比</button>
-      <button class="filter-btn" data-category="game">电竞低延迟</button>
-      <button class="filter-btn" data-category="metered">不限时按量</button>
+      <button class="filter-btn active" data-category="all">全部 ({AIRPORT_LIST.length})</button>
+      <button class="filter-btn" data-category="flagship">全专线旗舰 ({categoryCounts.flagship || 0})</button>
+      <button class="filter-btn" data-category="iplc">高可用专线 ({categoryCounts.iplc || 0})</button>
+      <button class="filter-btn" data-category="budget">平民性价比 ({categoryCounts.budget || 0})</button>
+      <button class="filter-btn" data-category="game">电竞低延迟 ({categoryCounts.game || 0})</button>
+      <button class="filter-btn" data-category="metered">不限时按量 ({categoryCounts.metered || 0})</button>
     </div>
   </div>
 
@@ -149,6 +154,12 @@ import BrandLogo from './BrandLogo.astro';
     }
 
     if (searchInput) {
+      const initialQ = new URLSearchParams(window.location.search).get('q');
+      if (initialQ) {
+        searchInput.value = initialQ;
+        searchQuery = initialQ.trim().toLowerCase();
+        filterTable();
+      }
       searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value.trim().toLowerCase();
         filterTable();

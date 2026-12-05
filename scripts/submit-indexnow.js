@@ -31,6 +31,8 @@ function getUrlsFromSitemapOrFallback() {
     `https://${HOST}/clients`,
     `https://${HOST}/faq`,
     `https://${HOST}/posts`,
+    `https://${HOST}/search`,
+    `https://${HOST}/sitemap`,
   ];
 }
 
